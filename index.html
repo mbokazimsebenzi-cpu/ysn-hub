@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>YSN Management Hub</title>
+<style>
+:root{--bg:#000;--card:#111;--line:#262626;--red:#c1121f;--red2:#8b0d16;--tx:#fff;--mut:#9a9a9a;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif;display:flex;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.side{width:230px;background:#080808;border-right:1px solid var(--line);overflow-y:auto;flex:none;padding:12px 8px}
+body.c .side{display:none}
+.logo{font-weight:800;letter-spacing:1px;padding:6px 10px 14px}.logo b{color:var(--red)}.logo small{display:block;color:var(--mut);font-weight:400;font-size:11px;letter-spacing:0}
+.side a{display:block;padding:9px 10px;border-radius:8px;color:#ddd;cursor:pointer}
+.side a.on{background:var(--red2);color:#fff}.side a:hover{background:#1a1a1a}
+main{flex:1;min-width:0;overflow:auto;padding:14px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}h3{margin:0 0 8px;font-size:14px}
+button,.btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+button.g{background:#222}button.s{padding:4px 8px;font-size:12px}
+input,select,textarea{width:100%;background:#0b0b0b;color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.k{font-size:11px;color:var(--mut);text-transform:uppercase}.v{font-size:21px;font-weight:700;margin-top:4px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut);font-size:11px;text-transform:uppercase}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}.bar span:first-child{width:96px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{flex:1;background:#222;border-radius:5px;height:10px;overflow:hidden}.bt i{display:block;height:100%;background:var(--red)}
+.bar em{width:78px;text-align:right;font-style:normal;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:28px}
+#modal{position:fixed;inset:0;background:#000c;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;z-index:9}
+#modal .card{width:100%;max-width:560px;margin:auto}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cal div{background:#0b0b0b;min-height:60px;padding:3px;font-size:10px;border-radius:4px;overflow:hidden}.cal b{color:var(--mut)}.cal u{display:block;background:var(--red2);text-decoration:none;border-radius:3px;margin-top:2px;padding:1px 3px}
+.tag{background:#222;border-radius:10px;padding:2px 8px;font-size:12px}
+@media(max-width:800px){.side{position:fixed;z-index:5;inset:0 auto 0 0;box-shadow:4px 0 20px #000}}
+@media print{.side,.top button{display:none}body{background:#fff;color:#000}.card{border:0}}
+</style></head><body>
+<nav class="side" id="nav"></nav>
+<main><div class="top"><button class="g" onclick="document.body.classList.toggle('c')">☰</button><h1 id="ttl"></h1><span id="act"></span></div><div id="view"></div></main>
+<div id="modal"></div>
+<script>
+const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=n=>'R'+(+n||0).toLocaleString('en-ZA',{maximumFractionDigits:0});
+const F=(k,l,t,o)=>({k,l,t:t||'text',o});
+const STG=['1 Talent Discovery','2 Artist Assessment','3 Artist Branding','4 Music Training & Coaching','5 Recording Preparation','6 Music Production','7 Visual Identity & Content','8 Distribution Preparation','9 Marketing & Promotion','10 Career Growth & Performance'];
+const PIPE=['Idea','Planning','Recording','Mixing','Mastering','Artwork','Distribution','Release','Promotion'];
+const ST3=['Pending','In progress','Done'];
+const INC=[['Music production & studio sessions',48000],['Artist management commissions',27000],['Graphic design services',33000],['Visual media filming & editing',37500],['Digital distribution & royalties',13500],['PR & marketing campaigns',30000],['Events & performance bookings',45000]];
+const EXP=['Equipment','Software & subscriptions','Marketing','Transport','Studio rent & utilities','Freelancers','Admin & legal','Other'];
+const MODS={
+artists:{n:'Artist Management',f:[F('stage','Stage name'),F('legal','Legal name'),F('photo','Profile picture','file'),F('genre','Genre'),F('phone','Phone'),F('email','Email'),F('signed','Date signed','date'),F('contract','Contract status','sel',['Pending','Signed','Expired']),F('mgr','Artist manager'),F('dev','Development stage','sel',STG),F('proj','Current projects'),F('rel','Release history','area'),F('soc','Social links','area'),F('bio','Biography','area'),F('goals','Career goals','area'),F('status','Status','sel',['Active','Archived'])],c:['stage','genre','contract','dev','status']},
+development:{n:'Artist Development',f:[F('artist','Artist'),F('stage','Stage','sel',STG),F('task','Task'),F('who','Assigned to'),F('start','Start','date'),F('due','Due','date'),F('pct','Progress %','pct'),F('status','Status','sel',['Not started','In progress','Complete']),F('notes','Notes','area'),F('doc','Supporting document','file')],c:['artist','stage','task','who','due','pct','status']},
+production:{n:'Music Production',f:[F('title','Song / project title'),F('artist','Artist'),F('type','Type','sel',['Single','EP','Album','Music video','Collaboration']),F('prod','Producer'),F('rec','Recording date','date'),F('pipe','Pipeline stage','sel',PIPE),F('rs','Recording','sel',ST3),F('ms','Mixing','sel',ST3),F('ma','Mastering','sel',ST3),F('aw','Artwork','sel',ST3),F('isrc','ISRC'),F('rd','Release date','date'),F('dist','Distribution','sel',['Not submitted','Submitted','Live'])],c:['title','artist','type','pipe','rd','dist']},
+projects:null,
+marketing:{n:'Marketing & Promotions',f:[F('name','Campaign name'),F('artist','Artist'),F('work','Song / album'),F('obj','Objective','area'),F('aud','Target audience'),F('budget','Budget (R)','money'),F('start','Start','date'),F('end','End','date'),F('mgr','Campaign manager'),F('ch','Channel','sel',['Facebook','Instagram','TikTok','YouTube','Music blogs','Radio interviews','Influencer marketing','Street posters','Billboard','Playlist pitching']),F('plat','Other platforms'),F('status','Status','sel',['Planned','Active','Completed']),F('reach','Results / reach','number'),F('art','Artwork / evidence','file')],c:['name','artist','ch','budget','status','reach']},
+social:{n:'Social Media Planner',f:[F('title','Content title'),F('plat','Platform','sel',['Instagram','Facebook','TikTok','YouTube','X']),F('artist','Artist'),F('cap','Caption','area'),F('tags','Hashtags'),F('media','Media','file'),F('date','Publish date','date'),F('status','Status','sel',['Draft','Scheduled','Published'])],c:['title','plat','artist','date','status']},
+bookings:{n:'Bookings & Events',f:[F('ev','Event name'),F('artist','Artist'),F('venue','Venue'),F('date','Date','date'),F('fee','Booking fee','money'),F('client','Client'),F('contact','Contact details'),F('req','Performance requirements','area'),F('pay','Payment','sel',['Unpaid','Deposit','Paid']),F('status','Status','sel',['Enquiry','Confirmed','Done','Cancelled'])],c:['ev','artist','venue','date','fee','pay','status']},
+clients:{n:'Client Management',f:[F('name','Client / company'),F('person','Contact person'),F('phone','Phone'),F('email','Email'),F('svc','Services','sel',INC.map(x=>x[0])),F('notes','Notes','area')],c:['name','person','phone','svc']},
+finance:{n:'Finance & Accounting',f:[F('type','Type','sel',['Income','Expense']),F('date','Date','date'),F('cat','Category','sel',INC.map(x=>x[0]).concat(EXP)),F('desc','Description'),F('amt','Amount (R)','money'),F('client','Client / supplier'),F('inv','Invoice no.'),F('status','Payment','sel',['Paid','Outstanding'])],c:['date','type','cat','desc','amt','status']},
+nyda:{n:'NYDA Work Action Plan',f:[F('ms','Milestone'),F('per','Period'),F('task','Task'),F('who','Responsible'),F('start','Start','date'),F('done','Completed','date'),F('bud','Budget (R)','money'),F('act','Actual spend (R)','money'),F('pct','Progress %','pct'),F('ev','Evidence','file'),F('notes','Notes / challenges','area')],c:['ms','per','task','who','bud','act','pct']},
+assets:{n:'Equipment & Assets',f:[F('name','Equipment'),F('cat','Category'),F('sup','Supplier'),F('price','Price (R)','money'),F('date','Purchase date','date'),F('sn','Serial no.'),F('war','Warranty'),F('cond','Condition','sel',['New','Good','Fair','Poor']),F('loc','Location'),F('inv','Invoice','file')],c:['name','cat','price','date','cond','loc']},
+staff:{n:'Staff & Freelancers',f:[F('name','Name'),F('role','Role','sel',['Music producer','Graphic designer','Videographer','Social media manager','Marketing coordinator','Other']),F('contact','Contact'),F('proj','Assignments / project history','area'),F('resp','Responsibilities','area'),F('paid','Payments made (R)','money')],c:['name','role','contact','paid']},
+docs:{n:'Documents & Contracts',f:[F('title','Title'),F('type','Type','sel',['Contract','Invoice','Agreement','Licence','Other']),F('rel','Related artist / client'),F('date','Date','date'),F('file','File','file'),F('notes','Notes','area')],c:['title','type','rel','date']}
+};
+delete MODS.projects;
+const NAV=[['dash','Dashboard'],['artists'],['development'],['production'],['projects','Projects & Releases'],['marketing'],['social'],['bookings'],['clients'],['finance'],['nyda'],['assets'],['staff'],['docs'],['reports','Reports'],['settings','Settings']];
+const PLAN=[['Month 1','Home studio setup'],['Months 1–2','Studio fully operational'],['Months 2–3','Brand launch'],['Month 3','Open for business'],['Months 4–5','First release campaign'],['Months 6–12','Grow roster and revenue'],['Months 12–18','Reinvest and upgrade'],['Months 18–36','Scale operations']];
+let DB={},view='dash',vm='list';
+// ---- storage (IndexedDB on device, localStorage fallback) ----
+const idb=()=>new Promise((a,b)=>{const r=indexedDB.open('ysnhub',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>a(r.result);r.onerror=b});
+async function load(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get('db');q.onsuccess=()=>r(q.result||{});q.onerror=()=>r({})})}catch(x){try{return JSON.parse(localStorage.getItem('ysn')||'{}')}catch(y){return{}}}}
+async function save(){try{const d=await idb();d.transaction('kv','readwrite').objectStore('kv').put(DB,'db')}catch(x){try{localStorage.setItem('ysn',JSON.stringify(DB))}catch(y){}}}
+const rows=m=>DB[m]||(DB[m]=[]);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// ---- helpers ----
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const bars=(a,fmt)=>a.length?a.map(([l,v,mx,col])=>`<div class="bar"><span title="${e(l)}">${e(l)}</span><div class="bt"><i style="width:${mx?Math.min(100,v/mx*100):0}%;${col?'background:'+col:''}"></i></div><em>${fmt?fmt(v):Math.round(v)}</em></div>`).join(''):'<div class="empty">No data yet</div>';
+function cell(f,v){if(v==null||v==='')return'<span style="color:#555">—</span>';if(f.t==='money')return R(v);if(f.t==='pct')return`<div class="bar" style="margin:0"><div class="bt" style="width:70px;flex:none"><i style="width:${v}%"></i></div><em style="width:36px">${v}%</em></div>`;if(f.t==='file')return`<a style="color:#ff5a64" download="${e(v.name)}" href="${v.data}">${e(v.name)}</a>`;if(f.t==='sel')return`<span class="tag">${e(v)}</span>`;return e(v)}
+function table(m,list,ro){const M=MODS[m];const fs=M.c.map(k=>M.f.find(f=>f.k===k));if(!list.length)return'<div class="card empty">Nothing here yet. Tap “+ Add” to create your first record.</div>';
+return`<div class="card tw"><table><tr>${fs.map(f=>`<th>${f.l}</th>`).join('')}${ro?'':'<th></th>'}</tr>${list.map(r=>`<tr>${fs.map(f=>`<td>${cell(f,r[f.k])}</td>`).join('')}${ro?'':`<td><button class="s g" onclick="form('${m}','${r.id}')">Edit</button> <button class="s g" onclick="del('${m}','${r.id}')">${m==='artists'?'Archive':'Delete'}</button></td>`}</tr>`).join('')}</table></div>`}
+function csv(m){const M=MODS[m];const q=v=>'"'+String(v&&v.name?v.name:v??'').replace(/"/g,'""')+'"';const t=[M.f.map(f=>q(f.l)).join(',')].concat(rows(m).map(r=>M.f.map(f=>q(r[f.k])).join(','))).join('\n');dl(new Blob([t],{type:'text/csv'}),m+'.csv')}
+function dl(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()}
+// ---- forms ----
+function form(m,id){const M=MODS[m],r=id?rows(m).find(x=>x.id===id):{};
+$('#modal').innerHTML=`<div class="card"><h3>${id?'Edit':'Add'} · ${M.n}</h3>${M.f.map(f=>{const v=r[f.k]??'';let i;
+if(f.t==='sel')i=`<select id="f_${f.k}"><option value=""></option>${f.o.map(o=>`<option ${o===v?'selected':''}>${e(o)}</option>`).join('')}</select>`;
+else if(f.t==='area')i=`<textarea id="f_${f.k}" rows="3">${e(v)}</textarea>`;
+else if(f.t==='file')i=`<input id="f_${f.k}" type="file">${v?`<small>Current: ${e(v.name)}</small>`:''}`;
+else i=`<input id="f_${f.k}" type="${f.t==='date'?'date':(f.t==='money'||f.t==='number'||f.t==='pct')?'number':'text'}" ${f.t==='pct'?'min=0 max=100':''} value="${e(v)}">`;
+return`<label>${f.l}</label>${i}`}).join('')}<div style="display:flex;gap:8px;margin-top:14px"><button onclick="saveF('${m}','${id||''}')">Save</button><button class="g" onclick="$('#modal').style.display='none'">Cancel</button></div></div>`;$('#modal').style.display='flex'}
+const rd=f=>new Promise(a=>{if(f.size>2e6){alert('File too large (max 2 MB on-device): '+f.name);return a(null)}const r=new FileReader();r.onload=()=>a({name:f.name,data:r.result});r.readAsDataURL(f)});
+async function saveF(m,id){const M=MODS[m];const old=id?rows(m).find(x=>x.id===id):{};const o={id:id||uid()};
+for(const f of M.f){const el=$('#f_'+f.k);if(f.t==='file'){const fl=el.files[0];o[f.k]=fl?await rd(fl):old[f.k]}else o[f.k]=el.value}
+if(!o[M.f[0].k]&&!o[M.f[1].k]){alert('Please fill in the first field.');return}
+if(id)Object.assign(old,o);else rows(m).push(o);await save();$('#modal').style.display='none';go(view)}
+async function del(m,id){const a=rows(m).find(x=>x.id===id);if(m==='artists'){a.status='Archived'}else{if(!confirm('Delete this record?'))return;DB[m]=rows(m).filter(x=>x.id!==id)}await save();go(view)}
+// ---- views ----
+function dash(){const fin=rows('finance'),mo=new Date().toISOString().slice(0,7),inc=fin.filter(x=>x.type==='Income');
+const mi=sum(inc.filter(x=>x.status==='Paid'&&(x.date||'').startsWith(mo)),x=>x.amt),me=sum(fin.filter(x=>x.type==='Expense'&&(x.date||'').startsWith(mo)),x=>x.amt),out=sum(inc.filter(x=>x.status==='Outstanding'),x=>x.amt);
+const today=new Date().toISOString().slice(0,10),pr=rows('production'),ny=rows('nyda'),ca=rows('marketing');
+const K=[['Signed artists',rows('artists').filter(a=>a.contract==='Signed'&&a.status!=='Archived').length],['Active projects',pr.filter(p=>p.pipe!=='Promotion').length],['Upcoming releases',pr.filter(p=>p.rd>=today).length],['Active campaigns',ca.filter(c=>c.status==='Active').length],['Income this month',R(mi)],['Expenses this month',R(me)],['Outstanding',R(out)],['Monthly target',R(234000/12)],['Action plan',Math.round(ny.length?sum(ny,x=>x.pct)/ny.length:0)+'%']];
+const ms=[];for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);ms.push(d.toISOString().slice(0,7))}
+const rev=ms.map(k=>[k.slice(2),sum(inc.filter(x=>x.status==='Paid'&&(x.date||'').startsWith(k)),x=>x.amt),19500]),ex=ms.map(k=>[k.slice(2),sum(fin.filter(x=>x.type==='Expense'&&(x.date||'').startsWith(k)),x=>x.amt),9500,'#777']);
+const cat=INC.map(([n,t])=>[n,sum(inc.filter(x=>x.cat===n&&x.status==='Paid'),x=>x.amt),t]);
+const dv=STG.map(s=>{const t=rows('development').filter(x=>x.stage===s);return[s.slice(0,18),t.length?sum(t,x=>x.pct)/t.length:0,100]});
+const mk=ca.map(c=>[c.name,+c.reach||0,Math.max(...ca.map(z=>+z.reach||1))]);
+const pc=PIPE.map(p=>[p,pr.filter(x=>x.pipe===p).length,Math.max(1,pr.length)]);
+const ml=PLAN.map(([p,n])=>{const t=ny.filter(x=>x.ms===n);return[n,t.length?sum(t,x=>x.pct)/t.length:0,100]});
+return`<div class="grid">${K.map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+<div class="grid g2"><div class="card"><h3>Monthly revenue (target R19,500)</h3>${bars(rev,R)}</div><div class="card"><h3>Monthly expenses</h3>${bars(ex,R)}</div>
+<div class="card"><h3>Income by service (vs annual target)</h3>${bars(cat,R)}</div><div class="card"><h3>Artist development progress</h3>${bars(dv,v=>Math.round(v)+'%')}</div>
+<div class="card"><h3>Campaign performance (reach)</h3>${bars(mk)}</div><div class="card"><h3>Project pipeline</h3>${bars(pc)}</div>
+<div class="card"><h3>NYDA milestone progress</h3>${bars(ml,v=>Math.round(v)+'%')}</div></div>`}
+function projects(){const pr=rows('production');return`<div class="grid g2">${PIPE.map(p=>`<div class="card"><h3>${p} (${pr.filter(x=>x.pipe===p).length})</h3>${pr.filter(x=>x.pipe===p).map(x=>`<div class="tag" style="display:block;margin:4px 0">${e(x.title)} · ${e(x.artist)}</div>`).join('')||'<small style="color:#666">empty</small>'}</div>`).join('')}</div><p style="color:var(--mut)">Edit a song’s pipeline stage in Music Production to move it here.</p>`}
+function financeX(){const fin=rows('finance'),inc=fin.filter(x=>x.type==='Income'),ex=fin.filter(x=>x.type==='Expense');const ti=sum(inc.filter(x=>x.status==='Paid'),x=>x.amt),te=sum(ex,x=>x.amt);
+return`<div class="grid"><div class="card"><div class="k">Income (paid)</div><div class="v">${R(ti)}</div></div><div class="card"><div class="k">Expenses</div><div class="v">${R(te)}</div></div><div class="card"><div class="k">Net profit</div><div class="v">${R(ti-te)}</div></div><div class="card"><div class="k">Year-1 target</div><div class="v">R234,000</div></div></div>
+<div class="grid g2"><div class="card"><h3>Budget vs actual (income)</h3>${bars(INC.map(([n,t])=>[n,sum(inc.filter(x=>x.cat===n&&x.status==='Paid'),x=>x.amt),t]),R)}</div><div class="card"><h3>Expenses vs R114,000 budget</h3>${bars([['Total spent',te,114000]],R)}<h3 style="margin-top:12px">Unpaid invoices</h3>${inc.filter(x=>x.status==='Outstanding').map(x=>`<div>${e(x.client)||'—'} · ${e(x.inv)} · ${R(x.amt)}</div>`).join('')||'<small style="color:#666">None</small>'}</div></div>`}
+function assetsX(){const n=DB.nydaFund||(DB.nydaFund={req:50000,status:'Not approved',paid:0});return`<div class="card" style="margin-bottom:12px"><h3>NYDA funding (tracked separately from assets)</h3><div class="grid"><div><label>Requested (R)</label><input value="${n.req}" onchange="fund('req',this.value)"></div><div><label>Approval status</label><select onchange="fund('status',this.value)">${['Not approved','Pending','Approved','Declined'].map(o=>`<option ${o===n.status?'selected':''}>${o}</option>`).join('')}</select></div><div><label>Received (R)</label><input value="${n.paid}" onchange="fund('paid',this.value)"></div></div></div>`}
+async function fund(k,v){DB.nydaFund[k]=k==='status'?v:+v||0;await save()}
+function social(){if(vm==='list')return table('social',rows('social'));const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),n=new Date(y,mo+1,0).getDate(),st=new Date(y,mo,1).getDay();let h='<div class="card"><h3>'+d.toLocaleString('en',{month:'long',year:'numeric'})+'</h3><div class="cal">'+'SMTWTFS'.split('').map(x=>`<b>${x}</b>`).join('')+'<span></span>'.repeat(st);
+for(let i=1;i<=n;i++){const k=`${y}-${String(mo+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;h+=`<div><b>${i}</b>${rows('social').filter(x=>x.date===k).map(x=>`<u>${e(x.title)}</u>`).join('')}</div>`}return h+'</div></div>'}
+function reports(){const L=[['Artist development','development'],['Project progress','production'],['Marketing campaigns','marketing'],['NYDA milestones','nyda'],['Equipment','assets']];
+return`<div class="top"><button onclick="rep('fin')">Monthly financial</button><button onclick="rep('biz')">Business performance</button>${L.map(([l,m])=>`<button class="g" onclick="rep('${m}')">${l}</button>`).join('')}<button class="g" onclick="print()">Print / Save PDF</button></div><div id="rp"><div class="empty">Choose a report above.</div></div>`}
+function rep(w){let h='';if(w==='fin'){const ms={};rows('finance').forEach(x=>{const k=(x.date||'').slice(0,7);if(!k)return;ms[k]=ms[k]||[0,0];if(x.type==='Income'){if(x.status==='Paid')ms[k][0]+=+x.amt||0}else ms[k][1]+=+x.amt||0});
+h='<div class="card tw"><h3>Monthly profit &amp; loss</h3><table><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Profit</th></tr>'+Object.keys(ms).sort().map(k=>`<tr><td>${k}</td><td>${R(ms[k][0])}</td><td>${R(ms[k][1])}</td><td>${R(ms[k][0]-ms[k][1])}</td></tr>`).join('')+'</table></div>'+financeX()}
+else if(w==='biz')h=dash();else h=table(w,rows(w),1);$('#rp').innerHTML=h}
+function settings(){return`<div class="card"><h3>Data on this device</h3><p style="color:var(--mut)">Everything is stored offline on this device (no server, no account). Make a backup regularly.</p><div class="top"><button onclick="bk()">Export backup (JSON)</button><label class="btn g" style="margin:0">Import backup<input type="file" accept=".json" hidden onchange="imp(this.files[0])"></label><button class="g" onclick="demo()">Load DEMO data</button><button class="g" onclick="wipe()">Erase everything</button></div><h3>Export CSV</h3><div class="top">${Object.keys(MODS).map(m=>`<button class="s g" onclick="csv('${m}')">${MODS[m].n}</button>`).join('')}</div></div>`}
+function bk(){dl(new Blob([JSON.stringify(DB)],{type:'application/json'}),'ysn-hub-backup-'+new Date().toISOString().slice(0,10)+'.json')}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{DB=JSON.parse(r.result);await save();go('dash')}catch(x){alert('Invalid backup file')}};r.readAsText(f)}
+async function wipe(){if(confirm('Erase ALL data on this device?')){DB={};seed();await save();go('dash')}}
+async function demo(){const t=new Date().toISOString().slice(0,10);rows('artists').push({id:uid(),stage:'DEMO Artist',genre:'Afropop',contract:'Signed',dev:STG[2],status:'Active'});rows('production').push({id:uid(),title:'DEMO Single',artist:'DEMO Artist',type:'Single',pipe:'Mixing',rd:t,dist:'Not submitted'});rows('finance').push({id:uid(),type:'Income',date:t,cat:INC[0][0],desc:'DEMO studio session',amt:2500,status:'Paid'},{id:uid(),type:'Expense',date:t,cat:'Equipment',desc:'DEMO cables',amt:600,status:'Paid'});await save();go('dash')}
+function seed(){if(!rows('nyda').length)PLAN.forEach(([p,n])=>rows('nyda').push({id:uid(),ms:n,per:p,task:'Define tasks',pct:0}))}
+// ---- router ----
+function nav(){$('#nav').innerHTML='<div class="logo">YSN <b>MANAGEMENT HUB</b><small>Your Sound, Your Brand, Our Mission.</small></div>'+NAV.map(([id,l])=>`<a class="${id===view?'on':''}" onclick="go('${id}')">${l||MODS[id].n}</a>`).join('')}
+function go(v){view=v;nav();if(innerWidth<800)document.body.classList.add('c');const M=MODS[v];$('#ttl').textContent=M?M.n:(NAV.find(x=>x[0]===v)[1]);let a='',h='';
+if(M){a=`<button class="g s" onclick="csv('${v}')">CSV</button> `+(v==='social'?`<button class="g s" onclick="vm=vm==='list'?'cal':'list';go('social')">${vm==='list'?'Calendar':'List'} view</button> `:'')+`<button onclick="form('${v}')">+ Add</button>`;
+h=(v==='finance'?financeX():v==='assets'?assetsX():'')+(v==='social'?social():v==='artists'?table(v,rows(v).filter(x=>x.status!=='Archived')):table(v,rows(v)))}
+else h={dash,projects,reports,settings}[v]();
+$('#act').innerHTML=a;$('#view').innerHTML=h;$('#view').scrollTop=0}
+(async()=>{DB=await load();seed();await save();if(innerWidth<800)document.body.classList.add('c');go('dash')})();
+</script></body></html>
